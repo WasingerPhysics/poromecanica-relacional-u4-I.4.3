@@ -1,0 +1,94 @@
+
+import numpy as np
+from scipy.sparse import csr_matrix
+import matplotlib.pyplot as plt
+
+MU_FRICCION = 0.0350
+GAMMA_UNI = 0.0100
+ALPHA_VACIO = 0.9965
+ALPHA_ECOMP = 1.0 / 137.035999
+GAMMA_ROBIN = 1.5000
+BETA_POZO = 0.1700
+PHI_AUREO = (1.0 + np.sqrt(5.0)) / 2.0
+
+MU_UNIF = MU_FRICCION + ALPHA_ECOMP
+LAMBDA_LOG = float(np.log(1.0 / GAMMA_UNI))
+OMEGA_GARGANTA = ALPHA_VACIO - (LAMBDA_LOG * MU_UNIF)
+VENTANA_AUREA = 1.0 / (PHI_AUREO ** 2)
+XI_RUPTURA = float(OMEGA_GARGANTA + (BETA_POZO / 2.0) + (MU_FRICCION * 0.665))
+
+genes_mit = np.linspace(1.0, 100.0, 160)
+ganancia_euc = 100.0 * np.exp(-0.045 * genes_mit) * (1.0 - 0.85 * np.exp(-0.25 * genes_mit))
+idx_opt_corr = int(np.argmax(ganancia_euc))
+genes_corr_opt = float(genes_mit.item(idx_opt_corr))
+eficiencia_euc_max = float(ganancia_euc.item(idx_opt_corr))
+
+fraccion_escision = np.linspace(0.05, 0.98, 160)
+regeneracion_bioelec = 100.0 / (1.0 + np.exp(OMEGA_GARGANTA * 14.5 * (fraccion_escision - OMEGA_GARGANTA)))
+umbral_regeneracion = float(fraccion_escision.item(int(np.flatnonzero(regeneracion_bioelec < 50.0).item(0))))
+
+peso_sinaptico_ws = np.linspace(0.05, 0.95, 160)
+rango_dinamico_aval = 100.0 * np.exp(-18.0 * ((peso_sinaptico_ws - VENTANA_AUREA) ** 2))
+sigma_critico_opt = float(peso_sinaptico_ws.item(int(np.argmax(rango_dinamico_aval))))
+
+complejidad_cult = np.linspace(0.05, 1.05, 160)
+trinquete_cultural = 100.0 / (1.0 + np.exp(-OMEGA_GARGANTA * 15.0 * (complejidad_cult - OMEGA_GARGANTA)))
+umbral_trinquete_c = float(complejidad_cult.item(int(np.flatnonzero(trinquete_cultural > 50.0).item(0))))
+
+print("=" * 78)
+print("   FÍSICA DE LA COMPLEJIDAD BIOLÓGICA Y COGNITIVA (MODELO U4 - I-4.3)")
+print("=" * 78)
+print(f"1. EUCARIOGÉNESIS Y FRONTERAS ANIDADAS (Ω_mit ⊂ Ω_euc — HIPÓTESIS CoRR):")
+print(f"--> NÚCLEO MÍNIMO GENES MITOCONDRIALES : L_G,2 = {genes_corr_opt:.0f} genes retenidos (Eficiencia = {eficiencia_euc_max:.1f}%)")
+print("-" * 78)
+print(f"2. MORFOGÉNESIS BIOELÉCTRICA Y REGENERACIÓN TISULAR (MICHAEL LEVIN):")
+print(f"--> LÍMITE ESCISIÓN REGENERABLE (λ₂)    : Fracción amputada = {umbral_regeneracion:.3f} (Invariante Ω = {OMEGA_GARGANTA:.4f})")
+print("-" * 78)
+print(f"3. CRITICALIDAD AUTOORGANIZADA Y REDES SINÁPTICAS (BEGGS & PLENZ):")
+print(f"--> PUNTO CRÍTICO AVALANCHAS (σ_aval≈1) : Peso Sináptico w_S = {sigma_critico_opt:.3f} (Ventana Áurea 1/φ² = {VENTANA_AUREA:.3f})")
+print("-" * 78)
+print(f"4. TRANSICIÓN DE FASE DE ACUMULACIÓN CULTURAL (EFECTO TRINQUETE):")
+print(f"--> UMBRAL DESACOPLAMIENTO EXOSOMÁTICO : Índice (N_ef·q_c) = {umbral_trinquete_c:.3f} (Invariante Ω = {OMEGA_GARGANTA:.4f})")
+print("=" * 78)
+
+fig1 = plt.figure(figsize=(13.5, 4.9), dpi=300)
+
+ax1 = fig1.add_subplot(1, 2, 1)
+ax1.plot(genes_mit, ganancia_euc, '-', color='navy', lw=2.5, label=f'Eficiencia Bioenergética Eucariota (Óptimo $L_{{G,2}} = {genes_corr_opt:.0f}$ genes)')
+ax1.axvline(genes_corr_opt, color='forestgreen', ls='--', lw=1.8, label=f'Núcleo Irreductible CoRR ($L_{{G,2}} = {genes_corr_opt:.0f}$ genes)')
+ax1.set_title('A. Fronteras Anidadas ($\\Omega_{mit} \\subset \\Omega_{euc}$) y Retención CoRR ($U_4$)')
+ax1.set_xlabel('Genes Retenidos en el Genoma Mitocondrial $L_{G,2}$'); ax1.set_ylabel('Excedente Bioenergético Neto $\\Delta G_{euc}$ [%]')
+ax1.set_ylim(0, 85); ax1.legend(fontsize=7.2, loc='upper right'); ax1.grid(True, alpha=0.3)
+
+ax2 = fig1.add_subplot(1, 2, 2)
+ax2.plot(fraccion_escision, regeneracion_bioelec, '-', color='purple', lw=2.5, label='Restauración Morfológica Bioeléctrica $K_{morf}$ [%]')
+ax2.axvline(umbral_regeneracion, color='crimson', ls='--', lw=1.8, label=f'Límite Topológico Regeneración ($\\Omega = {umbral_regeneracion:.3f}$)')
+ax2.axhline(50.0, color='gray', ls=':', lw=1.5, label='Umbral Atractor Anatómico Global ($\\lambda_2 = 50\\%$)')
+ax2.set_title('B. Morfogénesis Bioeléctrica y Regeneración Tisular ($U_4$)')
+ax2.set_xlabel('Fracción Escindida del Dominio Tisular $\\delta\\Omega / \\Omega_{org}$'); ax2.set_ylabel('Fidelidad Regeneración Anatómica [%]')
+ax2.set_ylim(0, 108); ax2.legend(fontsize=7.2, loc='lower left'); ax2.grid(True, alpha=0.3)
+
+plt.tight_layout()
+plt.savefig('fig1_eucariogenesis_regeneracion_u4.png', dpi=300)
+plt.close(fig1)
+
+fig2 = plt.figure(figsize=(13.5, 4.9), dpi=300)
+
+ax2a = fig2.add_subplot(1, 2, 1)
+ax2a.plot(peso_sinaptico_ws, rango_dinamico_aval, '-', color='teal', lw=2.5, label='Rango Dinámico y Capacidad Asociativa STDP [%]')
+ax2a.axvline(VENTANA_AUREA, color='forestgreen', ls='--', lw=1.8, label=f'Criticalidad Sináptica ($1/\\phi^2 = {VENTANA_AUREA:.3f}$, $\\sigma_{{aval}} \\approx 1$)')
+ax2a.set_title('A. Criticalidad Autoorganizada en Redes Sinápticas ($U_4$)')
+ax2a.set_xlabel('Peso Relativo de Memoria Sináptica $w_S$'); ax2a.set_ylabel('Capacidad Computacional Crítica [%]')
+ax2a.set_ylim(0, 110); ax2a.legend(fontsize=7.2, loc='upper right'); ax2a.grid(True, alpha=0.3)
+
+ax2b = fig2.add_subplot(1, 2, 2)
+ax2b.plot(complejidad_cult, trinquete_cultural, '-', color='darkorange', lw=2.5, label='Activación Trinquete Cultural ($\\beta_c > 1$) [%]')
+ax2b.axvline(umbral_trinquete_c, color='navy', ls='--', lw=1.8, label=f'Umbral Memoria Exosomática ($\\Omega = {umbral_trinquete_c:.3f}$)')
+ax2b.axhline(50.0, color='gray', ls=':', lw=1.5, label='Bifurcación Desacoplamiento Cultural $w_C$')
+ax2b.set_title('B. Transición de Fase de Acumulación Cultural ($U_4$)')
+ax2b.set_xlabel('Índice Demográfico-Fidelidad Normalizado $(N_{ef} \\cdot q_c)$'); ax2b.set_ylabel('Intensidad Crecimiento Superexponencial [%]')
+ax2b.set_ylim(0, 108); ax2b.legend(fontsize=7.2, loc='lower right'); ax2b.grid(True, alpha=0.3)
+
+plt.tight_layout()
+plt.savefig('fig2_criticalidad_sinaptica_cultura_u4.png', dpi=300)
+plt.close(fig2)
